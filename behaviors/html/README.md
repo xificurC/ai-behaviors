@@ -19,6 +19,16 @@ This behavior owns what each question offers and how the LLM reads your answers.
 - A note alone is your answer. If it contradicts your choice, the LLM asks before acting.
 - With `#decision-ready`, a question or option another answer makes moot greys out as you answer: a moot question folds to its heading and the reason, with a Show button to open it, and its answer stays as you left it. On Done the page records what was moot, with the reasons: the LLM names those questions as moot and doesn't act on their answers. A note on one, or a moot option you chose anyway, makes the LLM ask before acting.
 
+## Asking in place
+
+Every question and option on a page has a folded "more…" link (html-channel 0.10.0+).
+Open it to type a question, or click More detail.
+The LLM answers in place: the answer appears in that fold within about a second, without a reload, so you keep your place and anything you were typing.
+An answer may also add an option to that question or rewrite part of it. Whatever changed is marked new or changed until you've seen it, and an option you had already picked says it changed after you picked it.
+Asking isn't a step: Done still ends the page, and a Deeper button still asks for the next revision.
+Asks still open when you click Done reach the LLM with your answers; it names each in its reply and answers it there when it can.
+After Done the folds keep their answers but take no new asks, since the LLM is no longer waiting: ask in chat instead.
+
 ## Answers sent as a file
 
 A page's **Download answers** button (html-channel 0.8.0+) saves its answers as an `.edn` file, for a reader who can't reach the server; `#offline` makes a copy of the page for such a reader.
@@ -52,13 +62,14 @@ An answer carries over to a new revision of the page as long as its hunk didn't 
   The URL comes last because some clients hide text written between tool calls.
   Clicking Done ends the wait, and its exit wakes the LLM with your answers. You don't need to type "done".
   If you clicked a Deeper button instead, the LLM expands what you asked for in a new revision, waits again and gives you the URL again.
+  If you asked in a "more…" fold, the LLM answers in place, waits again, and says in one line what it answered.
   Every rewrite of the page ends the old wait and starts a new one, so only Done on the latest revision counts.
 - **CLI only**: the LLM serves the page with `html-channel serve`, checks it with `html-channel check`, starts `html-channel wait` the same way, and gives you the URL.
 - **No background wake** (a client that can't wake the LLM when a background command exits): you say "done" in chat, and the LLM reads your answers with `get_decisions` or `html-channel decisions`.
 - **Neither installed**: the LLM says so and falls back to markdown.
 
 `./install` and `./eca-install` install the `html-channel` command with `bbin` when it's on your PATH. Otherwise they print the command to run.
-`#html` needs html-channel 0.7.0 or newer (`html-channel version`).
+`#html` needs html-channel 0.7.0 or newer (`html-channel version`); asking in place needs 0.10.0.
 Update with `bbin install io.github.roterski/html-channel`.
 
 ## Common prompts
