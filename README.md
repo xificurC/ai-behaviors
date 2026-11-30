@@ -27,7 +27,7 @@ Behaviors stick until replaced — a `#Code #decompose #first-principles` prompt
 
 ## Setup
 
-Clone, then run `./install` for Claude Code, `./eca-install` for ECA. This symlinks a hook into your configuration. The hook reads behaviors directly from the repo — `git pull` updates everything.
+Clone, then run `./install` for Claude Code, `./eca-install` for ECA, or `./opencode-install` for [opencode](#opencode). This symlinks a hook (for opencode, a plugin) into your configuration. It reads behaviors directly from the repo — `git pull` updates everything.
 
 ## Easy Start
 
@@ -305,6 +305,26 @@ Modes define the interaction loop. Behaviors fill in the methodology. The same m
 | `#Route`                              | Recommend how to attack the problem              |
 | `#Route #deep`                        | Stuck mid-session — is this the right approach?  |
 
+## opencode
+
+`./opencode-install` symlinks `opencode/ai-behaviors.ts` into `~/.config/opencode/plugins/`, for every project.
+`./opencode-install --project DIR` puts it in `DIR/.opencode/plugins/` instead, for that project only.
+`./opencode-uninstall [--project DIR]` removes the link and nothing else.
+Installing in both places is harmless: one copy handles each prompt. The installer refuses to replace an `ai-behaviors.ts` there that isn't a symlink.
+Restart opencode after either.
+The first opencode run in a project with any plugin installed fetches `@opencode-ai/plugin` from npm into `.opencode/node_modules` (opencode does this, not the plugin, which imports only types), so that run needs network access. A run killed during that fetch leaves opencode's install lock behind, and the next run in that project waits about a minute for it to go stale.
+
+It needs [babashka](https://github.com/babashka/babashka#installation) (`bb`) on PATH: the plugin hands each prompt to `bb -m ai-behaviors.session`, which resolves the hashtags with the same code as the [Clojure API](#clojure-api).
+
+It differs from the Claude Code hook in three ways:
+
+- **The behaviors are visible.** They are prepended to the text of your message inside `<ai-behaviors>…</ai-behaviors>`, so they show in the transcript. opencode has no hidden channel the model treats as instructions. A message that comes back with such a block (after `/undo`) gets it replaced, and the hashtags quoted inside it don't count. The same goes for a block you paste on purpose: it is removed before the message is sent.
+- **When it can't resolve, it refuses.** If `bb` is missing, fails, or takes over 15 s, the prompt is not sent. Your text goes back into the input box. opencode shows "Failed to send prompt" (the plugin's toast with the reason may be replaced by it). `opencode run` exits 1 with "Unexpected server error". The new behavior set is stored as soon as bb answers, so if another plugin refuses the message after this one has run, the hashtags you typed are active even though the prompt wasn't sent.
+- **Headless prompts are quoted.** `opencode run` wraps every argument containing a space in literal quotes, so `opencode run "#CLEAR"` works but `opencode run "#CLEAR now"` sends `"#CLEAR now"`, where `#CLEAR` doesn't count. Give a leading hashtag its own argument: `opencode run '#Frame' 'add feature X'`.
+
+Behaviors stay active per session, as with the hook: a prompt without hashtags gets a short reminder of the active set, and `#CLEAR` and `#EXPLAIN` work as described in [Meta-Keywords](#meta-keywords).
+State is kept in `~/.config/opencode/.behaviors/<session id>` (under `$XDG_CONFIG_HOME` when that is set).
+
 ## Uninstall
 
 ```
@@ -390,9 +410,12 @@ behaviors/
 │   └── catalog        # (optional, empty) append the behavior catalog to this behavior
 hooks/
 └── inject-behaviors.sh
+opencode/
+└── ai-behaviors.ts    # opencode plugin; calls ai-behaviors.session
 src/ai_behaviors/
 ├── core.clj           # lookup, composite expansion, rendering
-└── api.clj            # augment / behaviors / report / explain
+├── api.clj            # augment / behaviors / report / explain
+└── session.clj        # sticky per-session behaviors, as a bb command
 ```
 
 ## Running tests
@@ -400,8 +423,9 @@ src/ai_behaviors/
 From the repo root:
 
 - `bash tests/test-inject-behaviors.sh` and `bash tests/test-eca-inject-behaviors.sh` — the Claude Code and ECA hooks (need `jq`)
-- `bb test` — the Clojure API, standalone
-- `bb parity` — both hooks inject exactly what `ai-behaviors.core` does, for the shipped behaviors (needs `bash` and `jq`)
+- `bb test` — the Clojure API and `ai-behaviors.session`, standalone
+- `bb parity` — both hooks inject exactly what `ai-behaviors.core` does, for the shipped behaviors, and the Claude Code hook's reminder matches `core/reminder-context` (needs `bash` and `jq`)
+- `tests/dogfood/opencode/KEY.md` — a manual run of the opencode plugin: install, injection, stickiness, `#CLEAR`/`#EXPLAIN`, refusal
 - `tests/dogfood/converge/KEY.md` — a manual end-to-end run of `#Collate` → `#Converge` → Crux loop, with planted flaws and pass/fail checks
 - `tests/dogfood/stepback/KEY.md` — a manual run of a stuck session → `#Stepback` → fresh-session handoff, with plants and pass/fail checks
 - `tests/dogfood/refactor/KEY.md` — a manual `#Refactor` run against planted bugs, renames and coverage gaps, with pass/fail checks

@@ -1,8 +1,9 @@
 {:paths ["src" "test"]
  :tasks {test {:doc "Run the Clojure tests"
                :requires ([clojure.test :as t]
-                          [ai-behaviors.core-test])
-               :task (let [{:keys [fail error]} (t/run-tests 'ai-behaviors.core-test)]
+                          [ai-behaviors.core-test]
+                          [ai-behaviors.session-test])
+               :task (let [{:keys [fail error]} (t/run-tests 'ai-behaviors.core-test 'ai-behaviors.session-test)]
                        (System/exit (+ fail error)))}
          parity {:doc "Check both hooks inject what ai-behaviors.core does (needs bash and jq)"
                  :requires ([clojure.test :as t]

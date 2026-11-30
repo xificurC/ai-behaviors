@@ -69,3 +69,33 @@
                                           {:prompt prompt :chat_id "parity" :workspaces [repo-dir]}))
                 "ECA hook"))))
       (finally (fs/delete-tree home)))))
+
+(defn- hook-second-turn
+  "additionalContext from the Claude Code hook for a hashtag-free prompt, after
+  `first-prompt` set the session's behaviors, in one fresh HOME."
+  [first-prompt]
+  (let [home (fs/create-temp-dir)
+        run (fn [prompt]
+              (:out (p/shell {:in (json/generate-string {:prompt prompt :session_id "parity" :cwd repo-dir})
+                              :out :string :err :string :continue true
+                              :extra-env {"HOME" (str home)
+                                          "XDG_CONFIG_HOME" (str (fs/path home ".config"))}}
+                             "bash" (str (fs/path repo-dir "hooks" "inject-behaviors.sh")))))]
+    (try
+      (run first-prompt)
+      (let [out (run "carry on")]
+        (when-not (str/blank? out)
+          (get-in (json/parse-string out) ["hookSpecificOutput" "additionalContext"])))
+      (finally (fs/delete-tree home)))))
+
+(deftest reminder-parity-test
+  (let [home (fs/create-temp-dir)
+        ctx (core/context {:repo-dir repo-dir :cwd repo-dir :home (str home)
+                           :xdg-config-home (str (fs/path home ".config"))})]
+    (try
+      (doseq [prompt ["#=spike" "#Spike" "#Frame" "#Code #proceed" "#Design #html #decision-ready"
+                      "#=research #Spike" "#deep" "#Spike #nonexistent"]]
+        (testing (pr-str prompt)
+          (let [active (:leaves (core/expand-tags ctx (core/parse-hashtags prompt)))]
+            (is (= (hook-second-turn prompt) (core/reminder-context ctx active))))))
+      (finally (fs/delete-tree home)))))

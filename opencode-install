@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Usage: ./opencode-install                 — for every project (~/.config/opencode/plugins/)
+#        ./opencode-install --project DIR   — for one project (DIR/.opencode/plugins/)
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PLUGIN="$REPO_DIR/opencode/ai-behaviors.ts"
+
+case "${1:-}" in
+  "")        PLUGINS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins" ;;
+  --project) [ -n "${2:-}" ] || { echo "Usage: $0 [--project DIR]" >&2; exit 2; }
+             [ -d "$2" ] || { echo "Not a directory: $2" >&2; exit 2; }
+             PLUGINS_DIR="$(cd "$2" && pwd)/.opencode/plugins" ;;
+  *)         echo "Usage: $0 [--project DIR]" >&2; exit 2 ;;
+esac
+
+echo "Installing ai-behaviors opencode plugin"
+
+LINK="$PLUGINS_DIR/ai-behaviors.ts"
+# A symlink (ours, or a stale one from a moved checkout) is replaced; a real
+# file is someone else's plugin.
+if [ -e "$LINK" ] && [ ! -L "$LINK" ]; then
+  echo "Refusing: $LINK exists and is not a symlink. Move it away and rerun." >&2
+  exit 1
+fi
+
+mkdir -p "$PLUGINS_DIR"
+ln -sf "$PLUGIN" "$LINK"
+echo "  symlinked: ai-behaviors.ts → $PLUGINS_DIR/"
+
+if ! command -v bb >/dev/null 2>&1; then
+  echo ""
+  echo "  warning: bb (babashka) is not on PATH. Until it is, opencode will refuse"
+  echo "  every prompt with an 'ai-behaviors: bb not found' error."
+  echo "  Install: https://github.com/babashka/babashka#installation"
+fi
+
+echo ""
+echo "Done. Restart opencode to load the plugin."

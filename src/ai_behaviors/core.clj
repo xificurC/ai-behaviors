@@ -371,6 +371,28 @@
     (when (seq blocks)
       (str/join "\n" (conj blocks framework)))))
 
+(defn reminder-context
+  "The short reminder injected on a turn without hashtags while `active` (the
+  session's stored leaf tags) is in force: the active set, every HARD
+  CONSTRAINT line of its behaviors, and the marking instruction when a
+  modifier is active. nil when `active` is empty.
+
+  Matches what the Claude Code hook injects on such a turn."
+  [ctx active]
+  (when (seq active)
+    (let [{:keys [leaves customs]} (expand-tags ctx active)
+          constraint-lines (fn [label text]
+                             (for [line (str/split-lines (or text ""))
+                                   :when (str/includes? line "-- HARD CONSTRAINT")]
+                               (str "\n" label ": " line)))
+          constraints (concat (mapcat #(constraint-lines % (behavior-text ctx %)) leaves)
+                              (mapcat (fn [[name text]] (constraint-lines (str "#" name) text)) customs))]
+      (str "Active: " (str/join " " active) ". HARD CONSTRAINTs in force:"
+           (str/join constraints)
+           "\n" bypass-instruction
+           (when (or (seq (remove mode-tag? leaves)) (seq customs))
+             (str "\n" marking-instruction))))))
+
 (defn- behavior-block
   [name role text]
   (str "<behavior name=\"" name "\" role=\"" role "\">\n" text "\n</behavior>"))

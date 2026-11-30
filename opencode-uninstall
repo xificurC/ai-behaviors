@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Usage: ./opencode-uninstall                 — undo ./opencode-install
+#        ./opencode-uninstall --project DIR   — undo ./opencode-install --project DIR
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PLUGIN="$REPO_DIR/opencode/ai-behaviors.ts"
+
+case "${1:-}" in
+  "")        PLUGINS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins" ;;
+  --project) [ -n "${2:-}" ] || { echo "Usage: $0 [--project DIR]" >&2; exit 2; }
+             PLUGINS_DIR="$2/.opencode/plugins" ;;
+  *)         echo "Usage: $0 [--project DIR]" >&2; exit 2 ;;
+esac
+
+echo "Uninstalling ai-behaviors opencode plugin"
+
+LINK="$PLUGINS_DIR/ai-behaviors.ts"
+# Only remove the link this repo's installer made.
+if [ -L "$LINK" ] && [ "$(readlink "$LINK")" = "$PLUGIN" ]; then
+  rm "$LINK"
+  echo "  removed: $LINK"
+else
+  echo "  nothing to remove at $LINK"
+fi
+
+echo ""
+echo "Done."
