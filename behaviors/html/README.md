@@ -24,10 +24,27 @@ This behavior owns what each question offers and how the LLM reads your answers.
 Every question and option on a page has a folded "more…" link (html-channel 0.10.0+).
 Open it to type a question, or click More detail.
 The LLM answers in place: the answer appears in that fold within about a second, without a reload, so you keep your place and anything you were typing.
-An answer may also add an option to that question or rewrite part of it. Whatever changed is marked new or changed until you've seen it, and an option you had already picked says it changed after you picked it.
+An answer may also change the page, adding an option or revising a question: with html-channel 1.0, the LLM rewrites the page and your tab takes the rewrite in place (see Revisions without a reload). With 0.10, it changes that question in place, and marks what changed until you've seen it.
 Asking isn't a step: Done still ends the page, and a Deeper button still asks for the next revision.
 Asks still open when you click Done reach the LLM with your answers; it names each in its reply and answers it there when it can.
 After Done the folds keep their answers but take no new asks, since the LLM is no longer waiting: ask in chat instead.
+
+## Revisions without a reload
+
+With html-channel 1.0, when the LLM rewrites a page, your open tab takes the new revision in place within about a second.
+You keep your place on the page, the answers you gave, anything you were typing and the folds you had open.
+An answer is marked carried only where its question changed; answers to questions the rewrite left alone stay as they were.
+A page that runs script of its own (a D3 chart, say) still reloads, since its drawing wouldn't survive.
+
+## Pages that follow your answers
+
+With html-channel 1.0, parts of a page react as you answer, with no page script:
+- a section that shows only for some answers, such as the TTL question once you pick TTL eviction;
+- a summary of your picks, or a running total, such as a monthly cost;
+- a highlight while something is unanswered.
+
+A live region goes further: it lists answers, and when you change one and pause for 2 seconds, the LLM wakes, rewrites that region (an estimate for the option you picked, say) and waits again.
+Your tab takes the update in place. Each wake costs the LLM a turn, so pages use live regions only for content the browser can't work out by itself.
 
 ## Answers sent as a file
 
@@ -63,13 +80,14 @@ An answer carries over to a new revision of the page as long as its hunk didn't 
   Clicking Done ends the wait, and its exit wakes the LLM with your answers. You don't need to type "done".
   If you clicked a Deeper button instead, the LLM expands what you asked for in a new revision, waits again and gives you the URL again.
   If you asked in a "more…" fold, the LLM answers in place, waits again, and says in one line what it answered.
+  If you changed an answer a live region follows, the LLM rewrites that region, waits again, and says in one line what it updated.
   Every rewrite of the page ends the old wait and starts a new one, so only Done on the latest revision counts.
 - **CLI only**: the LLM serves the page with `html-channel serve`, checks it with `html-channel check`, starts `html-channel wait` the same way, and gives you the URL.
 - **No background wake** (a client that can't wake the LLM when a background command exits): you say "done" in chat, and the LLM reads your answers with `get_decisions` or `html-channel decisions`.
 - **Neither installed**: the LLM says so and falls back to markdown.
 
 `./install` and `./eca-install` install the `html-channel` command with `bbin` when it's on your PATH. Otherwise they print the command to run.
-`#html` needs html-channel 0.7.0 or newer (`html-channel version`); asking in place needs 0.10.0.
+`#html` needs html-channel 0.7.0 or newer (`html-channel version`); asking in place needs 0.10.0; revisions without a reload, kit attributes and live regions need 1.0.0.
 Update with `bbin install io.github.roterski/html-channel`.
 
 ## Common prompts
